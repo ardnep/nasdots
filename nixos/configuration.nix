@@ -69,6 +69,7 @@
   networking.hostId = "62370f7e";
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
+  networking.firewall.trustedInterfaces = [ config.services.tailscale.interfaceName ];
 
   programs.zsh = {
     enable = true;
@@ -93,6 +94,8 @@
     shell = pkgs.zsh;
 
     openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMRSqUFxb23VOEHw8ULJYpTrSAZiSWnfiU/uK7jYb5lm pixel7-termux"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMqdt15kkGLkQ1H26mSVloh8fRz5feegM90U5FApm2IA"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM34h67NEChFTnjwn4YvPNzG6MI7PGu/sVIZFXnDz454"
     ];
   };
