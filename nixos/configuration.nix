@@ -7,6 +7,8 @@
     ./hdd-disko.nix
     ./samba.nix
     ./ugreen-leds
+    ./nfs.nix
+    ./immich.nix
   ];
 
   # Use an alternative mirror in China

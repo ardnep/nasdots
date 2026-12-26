@@ -57,6 +57,18 @@ in
           xattr = "sa";
         };
       };
+
+      datasets.immich = {
+        type = "zfs_fs";
+        mountpoint = "/srv/nas/immich";
+
+        options = {
+          mountpoint = "legacy";
+          acltype = "posixacl";
+          xattr = "sa";
+        };
+      };
+
     };
   };
 }
