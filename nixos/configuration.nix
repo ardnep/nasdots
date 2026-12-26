@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ./network-transport.nix
     ./hardware-configuration.nix
     ./disko-config.nix
     ./hdd-disko.nix
@@ -66,6 +67,12 @@
   boot.zfs.requestEncryptionCredentials = [ "tank" ];
 
   networking.hostName = "ardnas";
+  services.networkTransport = {
+    enable = false;
+    interface = "enp3s0";
+    tailscaleProxy.enable = false;
+  };
+  services.tailscale.extraSetFlags = [ "--accept-dns=true" ];
   networking.hostId = "62370f7e";
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;

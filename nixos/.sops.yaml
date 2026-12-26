@@ -1,0 +1,6 @@
+creation_rules:
+  - path_regex: secrets/.*\.json$
+    age: >-
+      age1ake2dnx94j66gv6hs956z9lsxxaceu765hgm3uspgj98js2tm5kq4nyxk2,
+      age1zsjx5eyk5p7l4s799j9uxffrd3y7tskef9af60jqcrfkafa25ezqhcez8z,
+      age140arynhuvg3xjlcm808pltqcml6mnj0zalddn6j0k6nzn9jcw3esk4n3el
