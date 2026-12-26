@@ -78,6 +78,15 @@
   networking.firewall.enable = true;
   networking.firewall.trustedInterfaces = [ config.services.tailscale.interfaceName ];
 
+  # NetworkManager starts its own DHCP server for "shared" IPv4 profiles.
+  assertions = [
+    {
+      assertion = lib.all (profile: (profile.ipv4.method or null) != "shared")
+        (lib.attrValues config.networking.networkmanager.ensureProfiles.profiles);
+      message = "ardnas is a DHCP client; do not enable NetworkManager IPv4 sharing on the NAS.";
+    }
+  ];
+
   programs.zsh = {
     enable = true;
     autosuggestions.enable = true;
