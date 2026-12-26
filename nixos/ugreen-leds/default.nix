@@ -1,8 +1,9 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
-driver = config.boot.kernelPackages.callPackage ./package.nix { };
-activityMonitor = pkgs.callPackage ./activity-package.nix { };
+  driver = config.boot.kernelPackages.callPackage ./package.nix { };
+  activityMonitor = pkgs.callPackage ./activity-package.nix { };
+  lanPorts = [ "enp2s0" "enp3s0" ];
 in
 {
   boot.extraModulePackages = [ driver ];
@@ -91,16 +92,29 @@ in
       '';
   };
 
+  # Re-select the port after a cable move, including links acquired after boot.
+  networking.networkmanager.dispatcherScripts = [
+    {
+      source = pkgs.writeShellScript "ugreen-leds-network-dispatch" ''
+        case "$1" in
+          ${lib.concatStringsSep "|" lanPorts}) ;;
+          *) exit 0 ;;
+        esac
+        case "$2" in
+          up|down|dhcp4-change|reapply)
+            exec ${pkgs.systemd}/bin/systemctl --no-block restart ugreen-leds-network.service
+            ;;
+        esac
+      '';
+    }
+  ];
+
   systemd.services.ugreen-leds-network = {
     description = "Configure UGREEN network activity LED";
     wantedBy = [ "multi-user.target" ];
 
     requires = [ "ugreen-leds-probe.service" ];
-    bindsTo = [ "sys-subsystem-net-devices-enp3s0.device" ];
-    after = [
-      "ugreen-leds-probe.service"
-        "sys-subsystem-net-devices-enp3s0.device"
-    ];
+    after = [ "ugreen-leds-probe.service" "NetworkManager.service" ];
 
     serviceConfig = {
       Type = "oneshot";
@@ -111,14 +125,31 @@ in
       set -eu
 
       led=/sys/class/leds/netdev
+      # Prefer the default route when both ports have carrier.
+      primary=$(${pkgs.iproute2}/bin/ip -4 route show default |
+        ${pkgs.gawk}/bin/awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i+1); exit } }')
+      iface=""
+      for port in ${lib.escapeShellArgs lanPorts}; do
+        if read -r carrier 2>/dev/null < "/sys/class/net/$port/carrier" && [ "$carrier" = 1 ]; then
+          if [ -z "$iface" ] || [ "$port" = "$primary" ]; then
+            iface="$port"
+          fi
+        fi
+      done
 
       echo none > "$led/trigger"
+      if [ -z "$iface" ]; then
+        echo 0 > "$led/brightness"
+        exit 0
+      fi
+
       echo "255 255 255" > "$led/color"
       echo 64 > "$led/brightness"
       echo none > "$led/blink_type"
 
+      echo "Monitoring $iface on the LAN LED"
       echo netdev > "$led/trigger"
-      echo enp3s0 > "$led/device_name"
+      echo "$iface" > "$led/device_name"
       echo 1 > "$led/link"
       echo 1 > "$led/tx"
       echo 1 > "$led/rx"
