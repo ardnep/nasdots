@@ -1,5 +1,5 @@
 {
-  description = "ardnas NixOS configuration";
+  description = "NixOS storage server (vault)";
 
   inputs.nixpkgs.url =
     "github:NixOS/nixpkgs/nixos-26.05";
@@ -15,7 +15,7 @@
   };
 
   outputs = { self, nixpkgs, disko, sops-nix }: {
-    nixosConfigurations.ardnas = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.vault = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
 
       modules = [
@@ -26,7 +26,7 @@
     };
 
     packages.x86_64-linux.ugreen-leds =
-      self.nixosConfigurations.ardnas.config.boot.kernelPackages.callPackage
+      self.nixosConfigurations.vault.config.boot.kernelPackages.callPackage
       ./ugreen-leds/package.nix
       { };
 

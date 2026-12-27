@@ -1,0 +1,32 @@
+# vault
+
+NixOS storage server. Build from `nixos/` with `nixos-rebuild build --flake .#vault`
+and deploy with `sudo nixos-rebuild switch --flake .#vault`.
+
+| ZFS dataset | Access | Daily / monthly snapshots |
+| --- | --- | --- |
+| `tank/files` | SMB `files` | 30 / 12 |
+| `tank/gallery` | hub `:/gallery` (UID 2000) | 30 / 12 |
+| `tank/media` | hub `:/media` (UID 2001) | 7 / 0 |
+| `tank/backups` | hub `:/backups/hub` (UID 2002) | 30 / 0 |
+
+`hdd-disko.nix` describes the encrypted mirror and child datasets. Preserve the
+pool key separately. Never repartition existing disks to apply a dataset change.
+The NFSv4 root contains only bind mounts of the three exported datasets. Exports
+are restricted to hub's Tailscale IP. Keep the gallery's numeric identity and
+the existing ZFS host ID across host renames.
+
+## One-time transition from `tank/immich`
+
+Create the `media` and `backups` children on the installed pool with the
+properties declared in `hdd-disko.nix`. Copy and verify the media before
+the outage. Stop the photo writers, take a final database backup and unmount
+both the client's NFS mount and its automount. Stop the NFS server, snapshot
+`tank/immich`, unmount the old legacy mount and use `zfs rename tank/immich
+tank/gallery`. Switch to this configuration and verify `findmnt`, `exportfs -v`
+and `zfs list` before switching hub. For rollback, first disconnect clients,
+reverse the rename and reactivate the matching previous host configurations.
+
+Sanoid runs hourly to schedule and prune the above snapshots. Check
+`systemctl status sanoid.timer` and `zfs list -t snapshot`. The mirror and
+these snapshots share a failure domain; keep a separate encrypted offsite copy.

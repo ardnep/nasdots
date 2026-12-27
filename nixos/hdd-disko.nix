@@ -1,6 +1,23 @@
-{ ... }:
+{ lib, ... }:
 
 let
+  dataset = name: {
+    type = "zfs_fs";
+    mountpoint = "/srv/nas/${name}";
+    options = {
+      mountpoint = "legacy";
+      acltype = "posixacl";
+      xattr = "sa";
+    } // lib.optionalAttrs (name == "media") { recordsize = "1M"; };
+  };
+  snapshots = daily: monthly: {
+    inherit daily monthly;
+    hourly = 0;
+    yearly = 0;
+    autosnap = true;
+    autoprune = true;
+  };
+
   mkHdd = device: {
     type = "disk";
     inherit device;
@@ -47,28 +64,17 @@ in
         keylocation = "file:///var/lib/zfs/keys/tank-files.key";
       };
 
-      datasets.files = {
-        type = "zfs_fs";
-        mountpoint = "/srv/nas/files";
+      datasets = lib.genAttrs [ "files" "gallery" "media" "backups" ] dataset;
+    };
+  };
 
-        options = {
-          mountpoint = "legacy";
-          acltype = "posixacl";
-          xattr = "sa";
-        };
-      };
-
-      datasets.immich = {
-        type = "zfs_fs";
-        mountpoint = "/srv/nas/immich";
-
-        options = {
-          mountpoint = "legacy";
-          acltype = "posixacl";
-          xattr = "sa";
-        };
-      };
-
+  services.sanoid = {
+    enable = true;
+    datasets = {
+      "tank/files" = snapshots 30 12;
+      "tank/gallery" = snapshots 30 12;
+      "tank/media" = snapshots 7 0;
+      "tank/backups" = snapshots 30 0;
     };
   };
 }

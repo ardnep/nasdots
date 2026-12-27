@@ -9,7 +9,6 @@
     ./samba.nix
     ./ugreen-leds
     ./nfs.nix
-    ./immich.nix
   ];
 
   # Use an alternative mirror in China
@@ -66,13 +65,16 @@
   boot.kernelModules = [ "zfs" "i2c-dev"];
   boot.zfs.requestEncryptionCredentials = [ "tank" ];
 
-  networking.hostName = "ardnas";
+  networking.hostName = "vault";
   services.networkTransport = {
     enable = false;
     interface = "enp3s0";
     tailscaleProxy.enable = false;
   };
-  services.tailscale.extraSetFlags = [ "--accept-dns=true" ];
+  services.tailscale.extraSetFlags = [
+    "--accept-dns=true"
+    "--hostname=${config.networking.hostName}"
+  ];
   networking.hostId = "62370f7e";
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
@@ -83,7 +85,7 @@
     {
       assertion = lib.all (profile: (profile.ipv4.method or null) != "shared")
         (lib.attrValues config.networking.networkmanager.ensureProfiles.profiles);
-      message = "ardnas is a DHCP client; do not enable NetworkManager IPv4 sharing on the NAS.";
+      message = "vault is a DHCP client; do not enable NetworkManager IPv4 sharing on the NAS.";
     }
   ];
 
