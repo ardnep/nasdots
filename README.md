@@ -31,12 +31,13 @@ sudo "$python/bin/python3" migration/prepare.py \
   "$HOME/.local/share/ardmini-move/media.sha256"
 ```
 
-Stop the photo writers, take a final database backup and unmount
-both the client's NFS mount and its automount. Stop the NFS server, snapshot
-`tank/immich`, unmount the old legacy mount and use `zfs rename tank/immich
-tank/gallery`. Switch to this configuration and verify `findmnt`, `exportfs -v`
-and `zfs list` before switching hub. For rollback, first disconnect clients,
-reverse the rename and reactivate the matching previous host configurations.
+After hub's `migration/freeze.sh` confirms its final dump and unmount, run
+`sudo bash migration/activate.sh` on the NAS. This stops NFS, snapshots the
+original dataset, renames it in place, switches NixOS and verifies the new
+exports. Check the output of `findmnt`, `exportfs -v` and `zfs list` before
+switching hub. For rollback, first disconnect clients, unmount the binds and
+legacy mounts, reverse the rename and reactivate the matching previous host
+configurations. Restore a matching database if new photos have already arrived.
 
 Sanoid runs hourly to schedule and prune the above snapshots. Check
 `systemctl status sanoid.timer` and `zfs list -t snapshot`. The mirror and
