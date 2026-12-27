@@ -16,6 +16,23 @@ The NFSv4 root contains only bind mounts of the three exported datasets. Exports
 are restricted to hub's Tailscale IP. Keep the gallery's numeric identity and
 the existing ZFS host ID across host renames.
 
+## Backup access
+
+Gallery and media use `all_squash` to share a single identity per library.
+Only `:/backups` uses `root_squash,anonuid=2002,anongid=2002`. Hub's
+root backup and recovery jobs run as `hub-backup` on vault. Ordinary hub
+users keep their own IDs and cannot enter `hub/` (0700) or read or replace
+its archive (0600). NFS `sec=sys` trusts hub to supply user IDs. Reserve
+2002:2002 on both machines and never assign it to an application.
+
+For the change from `all_squash`, switch hub to reserve the ID, then switch
+vault when no backup is running. NFS may pause briefly during activation.
+Check `sudo exportfs -v` on vault. On hub, run a fresh backup with
+`sudo systemctl start homelab-backup.service`. Verify `sudo stat` works on
+`/srv/backups/hub/homelab.tar.zst` and an ordinary `ls /srv/backups/hub`
+gets `Permission denied`. Reverting vault to `all_squash` would restore
+access for every hub account.
+
 ## One-time transition from `tank/immich`
 
 Before the outage, create `media` and `backups` from the installed flake's
