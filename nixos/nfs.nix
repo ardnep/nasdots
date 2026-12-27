@@ -30,7 +30,10 @@ in
     "d /srv/nas/backups/hub 0700 hub-backup hub-backup -"
   ] ++ map (dir: "d /srv/nas/media/${dir} 0750 media media -") [
     "library" "library/movies" "library/shows" "library/music"
-    "downloads" "downloads/qbittorrent" "downloads/slskd" "downloads/slskd-incomplete"
+    "downloads" "downloads/qbittorrent"
+    # The Arr clients check their category paths before the first download.
+    "downloads/qbittorrent/radarr" "downloads/qbittorrent/tv-sonarr"
+    "downloads/slskd" "downloads/slskd-incomplete"
   ];
 
   # Separate NFSv4 pseudoroot: the personal SMB share is never part of it.
