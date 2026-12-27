@@ -70,11 +70,19 @@ def main():
         check(not path.is_symlink() and (path.is_dir() or str(path.relative_to(library)) in expected),
               "Unexpected file in target library")
     print(f"Copying {len(rows)} files to tank/media; the gallery remains online.", flush=True)
-    run(["rsync", "-rtpgoH", "--chown=2001:2001", "--chmod=D750,F640", "--stats",
+    run(["rsync", "-rtpgoH", "--chown=2001:2001", "--chmod=D750,F640",
+         "--info=progress2", "--no-inc-recursive", "--stats",
          str(source) + "/", str(library) + "/"], check=True)
-    for rel, checksum in rows:
+    total = sum((source / rel).stat().st_size for rel in expected)
+    verified = 0
+    print("Verifying destination SHA-256 hashes...", flush=True)
+    for index, (rel, checksum) in enumerate(rows, start=1):
         with (library / rel).open("rb") as stream:
             check(file_digest(stream, "sha256").hexdigest() == checksum, f"Mismatch: {rel}")
+            verified += os.fstat(stream.fileno()).st_size
+        print(f"\rVerified {index}/{len(rows)} files · {verified / 2**30:.2f} / "
+              f"{total / 2**30:.2f} GiB ({verified / total:.1%})", end="", flush=True)
+    print()
     record = Path("/var/lib/vault-migration")
     record.mkdir(mode=0o700, exist_ok=True)
     (record / "media.sha256").write_bytes(manifest)
