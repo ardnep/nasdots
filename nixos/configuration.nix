@@ -2,7 +2,6 @@
 
 {
   imports = [
-    ./network-transport.nix
     ./hardware-configuration.nix
     ./disko-config.nix
     ./hdd-disko.nix
@@ -66,11 +65,6 @@
   boot.zfs.requestEncryptionCredentials = [ "tank" ];
 
   networking.hostName = "vault";
-  services.networkTransport = {
-    enable = false;
-    interface = "enp3s0";
-    tailscaleProxy.enable = false;
-  };
   services.tailscale.extraSetFlags = [
     "--accept-dns=true"
     "--hostname=${config.networking.hostName}"
