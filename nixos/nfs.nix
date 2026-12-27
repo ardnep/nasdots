@@ -4,14 +4,15 @@ let
   hub = "100.76.195.68";
   # Keep the original gallery UID. Never change ownership of the existing library.
   shares = {
-    gallery = { fsid = 1; user = "immich"; uid = 2000; };
-    media = { fsid = 2; user = "media"; uid = 2001; };
-    backups = { fsid = 3; user = "hub-backup"; uid = 2002; };
+    gallery = { fsid = 1; user = "immich"; uid = 2000; squash = "all_squash"; };
+    media = { fsid = 2; user = "media"; uid = 2001; squash = "all_squash"; };
+    # Map hub's root backup job to the owner. Other callers keep their own IDs.
+    backups = { fsid = 3; user = "hub-backup"; uid = 2002; squash = "root_squash"; };
   };
   mounts = map (name: "/srv/nfs/${name}") (builtins.attrNames shares);
   export = name: share:
     let uid = toString share.uid;
-    in "/srv/nfs/${name} ${hub}(rw,sync,fsid=${toString share.fsid},mountpoint,no_subtree_check,all_squash,anonuid=${uid},anongid=${uid})";
+    in "/srv/nfs/${name} ${hub}(rw,sync,fsid=${toString share.fsid},mountpoint,no_subtree_check,${share.squash},anonuid=${uid},anongid=${uid})";
 in
 {
   users.groups = lib.mapAttrs' (_: share:
