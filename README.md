@@ -18,9 +18,20 @@ the existing ZFS host ID across host renames.
 
 ## One-time transition from `tank/immich`
 
-Create the `media` and `backups` children on the installed pool with the
-properties declared in `hdd-disko.nix`. Copy and verify the media before
-the outage. Stop the photo writers, take a final database backup and unmount
+Before the outage, create `media` and `backups` from the installed flake's
+Disko properties. The one-time preparation script expects a private staging
+directory on `tank/files` and a verified JSON-lines inventory containing
+`[relativePath, sha256]` for every file. It checks the encrypted mounts and
+compares the destination to the original hashes. From the root of this checkout:
+
+```sh
+python=$(nix build --no-link --print-out-paths ./nixos#nixosConfigurations.vault.pkgs.python3)
+sudo "$python/bin/python3" migration/prepare.py \
+  /srv/nas/files/.ardmini-move-20261227/library \
+  "$HOME/.local/share/ardmini-move/media.sha256"
+```
+
+Stop the photo writers, take a final database backup and unmount
 both the client's NFS mount and its automount. Stop the NFS server, snapshot
 `tank/immich`, unmount the old legacy mount and use `zfs rename tank/immich
 tank/gallery`. Switch to this configuration and verify `findmnt`, `exportfs -v`
